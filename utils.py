@@ -123,6 +123,15 @@ def load_data():
     return df
 
 
+@st.cache_data
+def load_device_data():
+    """일일리포트의 모바일/PC 시트 데이터. 파일이 없으면 None."""
+    path = os.path.join(os.path.dirname(DATA_PATH), "tableau_daily_device.csv")
+    if not os.path.exists(path):
+        return None
+    return pd.read_csv(path, parse_dates=["date"], encoding="utf-8-sig")
+
+
 def aggregate(df: pd.DataFrame) -> dict:
     """base metric은 합산, 비율 지표는 합산된 분자/분모로 재계산."""
     result = {m: df[m].sum() for m in BASE_METRICS}

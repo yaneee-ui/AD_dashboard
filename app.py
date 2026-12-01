@@ -21,7 +21,7 @@ from utils import (
     CATTXN_TXN_TYPE_OPTIONS, CATTXN_CHANNEL_OPTIONS, CATTXN_METRIC_OPTIONS,
     load_product_txn_data, top_products_by_revenue, brand_label,
     load_event_calendar, event_days_metrics, event_category_compare, event_breakdown_compare, EVENT_AVG_METRICS,
-    event_channel_total, event_source_mismatch_days, yoy_diagnosis, APP_ATTRIBUTION_DATE, category_efficiency_yoy, e_sales_note,
+    event_channel_total, event_source_mismatch_days, yoy_diagnosis, APP_ATTRIBUTION_DATE, category_efficiency_yoy, e_sales_note, load_device_data,
     resolve_event_days, describe_event_pairs,
     top_products_excel_bytes, brand_ad_ep_response, AD_RESPONSE_CLASSES, NEW_PCT, ad_product_flow_points,
 )
@@ -876,6 +876,49 @@ if menu == "쇼핑검색광고 실적":
             )
         elif op_cur is None:
             st.caption("ℹ️ 선택한 기간의 운영 상품수 데이터가 없어 행을 숨겼어요 (상품코드가 있는 쇼핑검색리포트 원본 변환 후 표시).")
+
+        # ── 모바일 · PC 나눠 보기 (일일리포트의 모바일/PC 시트) ──
+        device_df = load_device_data()
+        if device_df is not None:
+            render_section_title(f"📱 모바일 · PC 비교 ({mode})")
+
+            def device_agg(dev, p_start, p_end):
+                """해당 기간의 모든 날짜가 있을 때만 집계 (일부만 있으면 비교가 틀어져 None)."""
+                v = device_df[(device_df["device"] == dev) & (device_df["date"] >= p_start)
+                              & (device_df["date"] <= p_end)]
+                return aggregate(v) if len(v) == days_in_period(p_start, p_end) else None
+
+            dev_cur = {d: device_agg(d, start_ts, end_ts) for d in ("모바일", "PC")}
+            if any(v is None for v in dev_cur.values()):
+                st.caption("ℹ️ 선택한 기간의 모바일·PC 데이터가 다 있지 않아 표를 숨겼어요.")
+            else:
+                dev_prev = {d: device_agg(d, prev_start, prev_end) for d in dev_cur}
+                dev_yoy = {d: device_agg(d, yoy_start, yoy_end) for d in dev_cur}
+                dev_rows, dev_delta_cols = [], []
+                for m in ["광고비", "거래액", "ROAS", "노출수", "클릭수", "CTR", "CPC", "UV", "CR", "객단가",
+                          "결제고객수", "거래액(총)", "ROAS(총)", "순결제비중"]:
+                    row = {"지표": summary_label_map.get(m, "순결제거래액" if m == "거래액" else m)}
+                    for d in dev_cur:
+                        cur_v = scaled(m, dev_cur[d][m], cur_days)
+                        row[d] = format_value(m, cur_v)
+                        for tag, src, days in ((immediate_label, dev_prev[d], prev_days_for_table),
+                                               ("전년비", dev_yoy[d], yoy_days_for_table)):
+                            base = scaled(m, src[m], days) if src else None
+                            row[f"{d} {tag}"] = format_delta_text(pct_change(cur_v, base))
+                    total = dev_cur["모바일"][m] + dev_cur["PC"][m] if m in BASE_METRICS else None
+                    row["PC 비중"] = f"{dev_cur['PC'][m] / total * 100:,.1f}%" if total else "-"
+                    dev_rows.append(row)
+                dev_table = pd.DataFrame(dev_rows)
+                dev_delta_cols = [c for c in dev_table.columns if c.endswith((immediate_label, "전년비"))]
+                st.dataframe(
+                    highlight_current(dev_table.style.map(delta_cell_style, subset=dev_delta_cols), ["모바일", "PC"]),
+                    use_container_width=True, hide_index=True, height=35 * (len(dev_table) + 1) + 3,
+                )
+                st.caption(
+                    "일일리포트의 모바일·PC 시트 기준 (모바일+PC = 전체) · 네이버 광고 리포트도 모바일·PC만 구분해 앱·웹은 나눌 수 없어요."
+                    + (" · ⚠️ 11/18부터 APP 실적이 집계에 포함돼 이후 효율은 이전·전년과 기준이 달라요."
+                       if end_ts >= APP_ATTRIBUTION_DATE else "")
+                )
 
 
     with p1_tabs[1]:

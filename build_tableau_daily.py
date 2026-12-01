@@ -77,6 +77,43 @@ def convert(raw_path: str, sheet, out_path: str):
     print(f"저장 완료: {out_path} (전체 날짜 범위: {merged['date'].min()} ~ {merged['date'].max()})")
 
 
+DEVICE_SHEET_RE = re.compile(r"^\d{4}년_(모바일|PC)$")
+
+
+def convert_device(raw_path: str, out_path: str):
+    """'2026년_모바일' · '2026년_PC' 시트들 -> tableau_daily_device.csv (date·device별, 기존 값과 병합)."""
+    book = pd.ExcelFile(raw_path)
+    frames = []
+    for name in book.sheet_names:
+        m = DEVICE_SHEET_RE.match(name.strip())
+        if not m:
+            continue
+        s = book.parse(name)
+        date_col = next((c for c in DATE_COL_CANDIDATES if c in s.columns), None)
+        if date_col is None:
+            print(f"[경고] {name} 시트에 날짜 컬럼이 없어 건너뜀.")
+            continue
+        s["date"] = s[date_col].apply(_parse_date)
+        s = s[s["date"].notna()].drop(columns=[date_col])
+        s["device"] = m.group(1)
+        print(f"  {name}: {len(s):,}행 ({s['date'].min().date()} ~ {s['date'].max().date()})")
+        frames.append(s)
+    if not frames:
+        print("모바일/PC 시트가 없어 디바이스 데이터는 갱신하지 않았습니다.")
+        return
+    df = pd.concat(frames, ignore_index=True)
+    df["date"] = df["date"].dt.date
+    if os.path.exists(out_path):
+        old = pd.read_csv(out_path, encoding="utf-8-sig", parse_dates=["date"])
+        old["date"] = old["date"].dt.date
+        keys = set(zip(df["date"], df["device"]))
+        old = old[[k not in keys for k in zip(old["date"], old["device"])]]
+        df = pd.concat([old, df.reindex(columns=old.columns)], ignore_index=True)
+    df = df.sort_values(["date", "device"]).reset_index(drop=True)
+    df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    print(f"저장 완료: {out_path} ({len(df):,}행, {df['date'].min()} ~ {df['date'].max()})")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("raw_path", help="원본 엑셀 파일 경로")
@@ -84,3 +121,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", default="tableau_daily.csv", help="출력 CSV 경로")
     args = parser.parse_args()
     convert(args.raw_path, args.sheet, args.out)
+    convert_device(args.raw_path, os.path.join(os.path.dirname(args.out), "tableau_daily_device.csv"))
