@@ -21,7 +21,7 @@ from utils import (
     CATTXN_TXN_TYPE_OPTIONS, CATTXN_CHANNEL_OPTIONS, CATTXN_METRIC_OPTIONS,
     load_product_txn_data, top_products_by_revenue, brand_label,
     load_event_calendar, event_days_metrics, event_category_compare, event_breakdown_compare, EVENT_AVG_METRICS,
-    event_channel_total, event_source_mismatch_days, yoy_diagnosis, APP_ATTRIBUTION_DATE, category_efficiency_yoy,
+    event_channel_total, event_source_mismatch_days, yoy_diagnosis, APP_ATTRIBUTION_DATE, category_efficiency_yoy, e_sales_note,
     resolve_event_days, describe_event_pairs,
     top_products_excel_bytes, brand_ad_ep_response, AD_RESPONSE_CLASSES, NEW_PCT, ad_product_flow_points,
 )
@@ -614,8 +614,10 @@ if menu == "쇼핑검색광고 실적":
         sub=f"조회단위: {unit}  ·  표시방식: {mode}  ·  집계기간: {start_ts.date()} ~ {end_ts.date()} ({cur_days}일)",
     )
     render_source_panel(["tableau", "cattxn", "adcount"])
+    if _es := e_sales_note(start_ts, end_ts, "daily"):
+        st.info(_es, icon="ℹ️")
 
-    mask = (df["date"] >= start_ts) & (df["date"] <= end_ts)
+    mask =(df["date"] >= start_ts) & (df["date"] <= end_ts)
     view = df.loc[mask].copy()
 
     if view.empty:
@@ -1129,6 +1131,9 @@ elif menu == "전년비교":
                     if cur_start > cur_end:
                         st.warning("선택한 구간이 모두 11/18 이후라 같은 기준으로 비교할 구간이 없어요.")
                         st.stop()
+
+        if _es := e_sales_note(cur_start, cur_end, "both"):
+            st.info(_es, icon="ℹ️")
 
         cur_range = pd.date_range(cur_start, cur_end, freq="D")
         prev_range = yoy_same_weekday_dates(pd.Series(cur_range))
@@ -3338,6 +3343,8 @@ elif menu == "상품군 효율":
         sub=f"조회단위: {unit}  ·  표시방식: {ap_mode}  ·  집계기간: {ap_start_ts.date()} ~ {ap_end_ts.date()} ({ap_cur_days}일)",
     )
     render_source_panel(["adprod", "adcount", "cattxn", "product"])
+    if _es := e_sales_note(ap_start_ts, ap_end_ts, "ad"):
+        st.info(_es, icon="ℹ️")
     with st.expander("ℹ️ 이 페이지의 데이터 기준 (판매액·카테고리 체계)", expanded=False):
         st.markdown(
             f"- **분류 체계:** 이 페이지의 대카테고리·중카테고리·브랜드명은 03페이지(태블로 기반, EP 비교)와 다른 "

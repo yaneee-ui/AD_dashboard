@@ -1718,6 +1718,24 @@ def classify_comovement(sa_pct, ep_pct, threshold: float = 5.0):
 # 2026-11-18부터 APP 실적도 쇼핑검색광고로 집계 (이전엔 광고 파라미터 유실로 EP 실적에 잡힘) → 효율 지표 단절 주의
 APP_ATTRIBUTION_DATE = pd.Timestamp("2026-11-18")
 
+# e영업: 영업 부문 비용을 따로 받아 집행하는 광고. 일일리포트 광고비에는 빠지고 광고 리포트에는 포함된다.
+E_SALES_START, E_SALES_END = pd.Timestamp("2026-11-30"), pd.Timestamp("2026-12-06")
+
+
+def e_sales_note(start, end, basis: str):
+    """선택 기간이 e영업 진행 기간과 겹치면 안내 문구를, 아니면 None. basis: 'daily' | 'ad' | 'both'."""
+    if pd.Timestamp(end) < E_SALES_START or pd.Timestamp(start) > E_SALES_END:
+        return None
+    body = {
+        "daily": "이 화면의 광고비·ROAS(일일리포트 기준)에는 e영업 비용이 **빠져 있어요.**",
+        "ad": "이 화면의 광고비(광고 리포트 기준)에는 e영업 비용이 **들어 있어요.**",
+        "both": "광고비·ROAS(일일리포트 기준)에는 e영업 비용이 **빠져 있고**, "
+                "'카테고리별 광고 효율' 표(광고 리포트 기준)에는 **들어 있어요.**",
+    }[basis]
+    return (f"**e영업 안내 (11/30~12/6)** · e영업은 영업 비용을 따로 받아 집행하는 광고예요. {body} "
+            "(11/30 e영업 70,175원, VAT 제외)")
+
+
 
 def _arrow(p) -> str:
     if p is None or pd.isna(p):
