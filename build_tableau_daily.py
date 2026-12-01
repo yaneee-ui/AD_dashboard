@@ -15,6 +15,7 @@ tableau_daily.csv와 동일한 구성이라 그대로 옮기고, 날짜 문자�
 """
 
 import argparse
+import datetime
 import os
 import re
 import sys
@@ -25,7 +26,11 @@ DATE_COL_CANDIDATES = ["기간_일자+요일", "기간_일자"]
 DATE_RE = re.compile(r"^(\d{2})-(\d{2})-(\d{2})")
 
 
-def _parse_date(raw: str):
+def _parse_date(raw):
+    # 엑셀에서 날짜 서식 셀로 저장된 행(datetime)도 받는다 — 문자열("26-08-01 (토)")만 받으면
+    # 해당 행이 '합계 행'으로 오인돼 조용히 빠진다.
+    if isinstance(raw, datetime.date) and not pd.isna(raw):
+        return pd.Timestamp(raw).normalize()
     if not isinstance(raw, str):
         return None
     m = DATE_RE.match(raw.strip())
