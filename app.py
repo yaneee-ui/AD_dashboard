@@ -318,7 +318,7 @@ def _hex_to_rgba(hex_color: str, alpha: float) -> str:
 
 
 def _mark_app_attribution(fig, use_date_axis: bool, x_vals) -> None:
-    """2026-11-18부터 APP 실적도 쇼핑검색광고로 집계 → 날짜축 차트에 기준선 표시(해석 시 단절 주의)."""
+    """2026-11-19부터 APP 실적도 쇼핑검색광고로 집계 → 날짜축 차트에 기준선 표시(해석 시 단절 주의)."""
     if not use_date_axis or not len(x_vals):
         return
     try:
@@ -330,7 +330,7 @@ def _mark_app_attribution(fig, use_date_axis: bool, x_vals) -> None:
     fig.add_shape(type="line", x0=x, x1=x, xref="x", y0=0, y1=1, yref="paper",
                   line=dict(color="#DC2626", width=1.5, dash="dash"))
     fig.add_annotation(x=x, xref="x", y=1, yref="paper", yanchor="bottom", xanchor="left",
-                       text="11/18 APP 집계 시작", showarrow=False, font=dict(size=11, color="#DC2626"))
+                       text="11/19 APP 집계 시작", showarrow=False, font=dict(size=11, color="#DC2626"))
 
 
 def _trend_xaxis(x_vals, is_daily: bool, tickformat: str = "%m/%d") -> dict:
@@ -916,7 +916,7 @@ if menu == "쇼핑검색광고 실적":
                 )
                 st.caption(
                     "일일리포트의 모바일·PC 시트 기준 (모바일+PC = 전체) · 네이버 광고 리포트도 모바일·PC만 구분해 앱·웹은 나눌 수 없어요."
-                    + (" · ⚠️ 11/18부터 APP 실적이 집계에 포함돼 이후 효율은 이전·전년과 기준이 달라요."
+                    + (" · ⚠️ 11/19부터 APP 실적이 집계에 포함돼 이후 효율은 이전·전년과 기준이 달라요."
                        if end_ts >= APP_ATTRIBUTION_DATE else "")
                 )
 
@@ -1167,12 +1167,12 @@ elif menu == "전년비교":
 
             if cur_end >= APP_ATTRIBUTION_DATE.date():
                 if st.checkbox(
-                    "11/18 이전(APP 집계 전·전년과 같은 기준) 구간만 보기", value=False, key="yoy_pre_app",
-                    help="11/18부터 APP 실적도 쇼핑검색광고로 집계돼 이후 효율이 높게 나옵니다. 켜면 종료일을 11/17로 잘라 같은 기준끼리 비교해요.",
+                    "11/19 이전(APP 집계 전·전년과 같은 기준) 구간만 보기", value=False, key="yoy_pre_app",
+                    help="11/19부터 APP 실적도 쇼핑검색광고로 집계돼 이후 효율이 높게 나옵니다. 켜면 종료일을 11/18로 잘라 같은 기준끼리 비교해요.",
                 ):
                     cur_end = APP_ATTRIBUTION_DATE.date() - timedelta(days=1)
                     if cur_start > cur_end:
-                        st.warning("선택한 구간이 모두 11/18 이후라 같은 기준으로 비교할 구간이 없어요.")
+                        st.warning("선택한 구간이 모두 11/19 이후라 같은 기준으로 비교할 구간이 없어요.")
                         st.stop()
 
         if _es := e_sales_note(cur_start, cur_end, "both"):
@@ -1247,7 +1247,7 @@ elif menu == "전년비교":
                         f"📅 올해 {cur_start} ~ {cur_end} vs 전년 동요일(364일 전) · 판매액·광고비·클릭수는 일평균 · "
                         "ROAS=판매액/광고비, CR=구매수량/클릭수, CPC=광고비/클릭수 · 맨 위 '합계'는 선택한 구분 전체 · 판매액 큰 순 상위 30개 · "
                         "CPC는 낮아져도 클릭 품질이 떨어졌을 수 있어 CR과 함께 보세요."
-                        + (" · ⚠️ 11/18부터 APP 집계 시작으로 이후 구간은 효율이 높게 나올 수 있어요." if cur_end >= APP_ATTRIBUTION_DATE.date() else "")
+                        + (" · ⚠️ 11/19부터 APP 집계 시작으로 이후 구간은 효율이 높게 나올 수 있어요." if cur_end >= APP_ATTRIBUTION_DATE.date() else "")
                     )
 
             with st.container(key="card_yoy1_result"):

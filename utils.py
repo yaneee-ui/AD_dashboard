@@ -1724,8 +1724,8 @@ def classify_comovement(sa_pct, ep_pct, threshold: float = 5.0):
 # '유입 / 유입 품질 / 전환 / 객단가' 중 어디가 가장 많이 빠졌는지 찾고, 어디서(정상·이월·입점/카테고리)와
 # 광고 효율(ROAS·전환율)로 연결해 액션까지 제안한다.
 # ════════════════════════════════════════════════════════════════
-# 2026-11-18부터 APP 실적도 쇼핑검색광고로 집계 (이전엔 광고 파라미터 유실로 EP 실적에 잡힘) → 효율 지표 단절 주의
-APP_ATTRIBUTION_DATE = pd.Timestamp("2026-11-18")
+# 2026-11-19부터 APP 실적도 쇼핑검색광고로 집계 (이전엔 광고 파라미터 유실로 EP 실적에 잡힘) → 효율 지표 단절 주의
+APP_ATTRIBUTION_DATE = pd.Timestamp("2026-11-19")
 
 # e영업: 영업 부문 비용을 따로 받아 집행하는 광고. 일일리포트 광고비에는 빠지고 광고 리포트에는 포함된다.
 E_SALES_START, E_SALES_END = pd.Timestamp("2026-11-30"), pd.Timestamp("2026-12-06")
@@ -1890,8 +1890,8 @@ def yoy_diagnosis(df: pd.DataFrame, cattxn: pd.DataFrame, ad_df, cur_days, prev_
     except Exception:
         pass
     if max(cur) >= APP_ATTRIBUTION_DATE:
-        notes.insert(0, "⚠️ 11/18부터 APP 실적도 쇼핑검색광고로 집계되기 시작해 이후 효율(ROAS·전환율 등)이 집계 변경 효과와 섞여 있어요 — "
-                        "전년(APP 미집계) 대비 개선폭은 과대할 수 있으니 11/17 이전 구간끼리의 비교도 함께 보세요.")
+        notes.insert(0, "⚠️ 11/19부터 APP 실적도 쇼핑검색광고로 집계되기 시작해 이후 효율(ROAS·전환율 등)이 집계 변경 효과와 섞여 있어요 — "
+                        "전년(APP 미집계) 대비 개선폭은 과대할 수 있으니 11/18 이전 구간끼리의 비교도 함께 보세요.")
     notes.append("규칙 기반 자동 해석이에요(같은 데이터면 같은 문장). 최신 하루(D-1)는 다음 날 보정될 수 있어요.")
     return {"tone": tone, "headline": headline, "reads": reads, "actions": actions, "notes": notes}
 
