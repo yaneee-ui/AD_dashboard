@@ -317,6 +317,15 @@ def _hex_to_rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
+def _vs_trend(win_pct, lose_pct, win, lose):
+    """두 채널 증감 비교 문구: 둘 다 증가 / 둘 다 감소 / 한쪽만 증가를 구분."""
+    if win_pct <= 0:
+        return "덜 줄었습니다"
+    if lose_pct >= 0:
+        return "더 빠르게 늘고 있습니다"
+    return f"흐름이 좋습니다({win}는 늘고 {lose}는 줄었습니다)"
+
+
 def _mark_app_attribution(fig, use_date_axis: bool, x_vals) -> None:
     """2026-11-19부터 APP 실적도 쇼핑검색광고로 집계 → 날짜축 차트에 기준선 표시(해석 시 단절 주의)."""
     if not use_date_axis or not len(x_vals):
@@ -780,12 +789,13 @@ if menu == "쇼핑검색광고 실적":
         if gap > 10:
             insight_lines.append(
                 f"EP채널 거래액({format_delta_text(ep_imm_pct)})이 쇼핑검색광고 거래액({format_delta_text(sa_imm_pct)})보다 "
-                f"더 빠르게 늘고 있습니다 — 광고 확대 여지가 있는지 03페이지에서 확인해보세요."
+                f"{_vs_trend(ep_imm_pct, sa_imm_pct, 'EP', '광고')} — 광고 확대 여지가 있는지 03페이지에서 확인해보세요."
             )
         elif gap < -10:
             insight_lines.append(
                 f"쇼핑검색광고 거래액({format_delta_text(sa_imm_pct)})이 EP채널({format_delta_text(ep_imm_pct)})보다 "
-                f"더 빠르게 늘고 있습니다 — 광고 효과가 상대적으로 뚜렷합니다."
+                f"{_vs_trend(sa_imm_pct, ep_imm_pct, '광고', 'EP')} — "
+                f"{'광고 쪽이 상대적으로 잘 버티고 있습니다' if sa_imm_pct <= 0 else '광고 효과가 상대적으로 뚜렷합니다'}."
             )
 
     if weak_index is not None:
@@ -2108,12 +2118,12 @@ elif menu == "카테고리별 실적":
         if gap > 10:
             page3_insight_lines.append(
                 f"EP채널 거래액({format_delta_text(ep_pct)})이 쇼핑검색광고({format_delta_text(sa_pct)})보다 "
-                f"{sa_lbl} 기준 더 빠르게 늘고 있습니다."
+                f"{sa_lbl} 기준 {_vs_trend(ep_pct, sa_pct, 'EP', '광고')}."
             )
         elif gap < -10:
             page3_insight_lines.append(
                 f"쇼핑검색광고 거래액({format_delta_text(sa_pct)})이 EP채널({format_delta_text(ep_pct)})보다 "
-                f"{sa_lbl} 기준 더 빠르게 늘고 있습니다."
+                f"{sa_lbl} 기준 {_vs_trend(sa_pct, ep_pct, '광고', 'EP')}."
             )
 
     roas_lbl, roas_pct, _ = total_ad_deltas_for("ROAS")[0]
